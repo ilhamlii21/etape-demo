@@ -1,0 +1,97 @@
+{
+    "$comment": "Peta kode -> dokumen. Sumber mesin untuk drift detection (scripts/docs-guard.php). Ubah berkas ini ketika arsitektur berubah. Aturan manusia-nya ada di AGENTS.md bagian 0.3.",
+    "version": 1,
+    "harness": [
+        ".agents/hooks.json",
+        ".claude/settings.json",
+        ".codex/hooks.json",
+        ".opencode/plugins/docs-enforcer.ts"
+    ],
+    "rules": [
+        {
+            "id": "api-routes",
+            "when": ["routes/**/*.php"],
+            "require": ["docs/api/routes-*.md", "docs/api/README.md"]
+        },
+        {
+            "id": "api-handlers",
+            "when": [
+                "app/Http/Controllers/**/*.php",
+                "app/Http/Requests/**/*.php",
+                "app/Http/Middleware/**/*.php"
+            ],
+            "require": ["docs/api/routes-*.md"],
+            "untracked": true
+        },
+        {
+            "id": "domain-model",
+            "when": [
+                "app/Models/**/*.php",
+                "app/Enums/**/*.php",
+                "database/**/*.php"
+            ],
+            "require": ["docs/DOMAIN_MODEL.md"],
+            "untracked": true
+        },
+        {
+            "id": "roles-policy",
+            "when": ["app/Policies/**/*.php", "app/Actions/**/*.php"],
+            "require": ["docs/ROLES_WORKFLOW.md"]
+        },
+        {
+            "id": "kosakata",
+            "when": [
+                "resources/js/constants/**/*.ts",
+                "resources/js/pages/**/*.tsx",
+                "resources/js/components/**/*.tsx",
+                "resources/js/layouts/**/*.tsx"
+            ],
+            "require": ["docs/KAMUS_KOSAKATA.md"]
+        },
+        {
+            "id": "tooling",
+            "when": [
+                "package.json",
+                "composer.json",
+                "pint.json",
+                "phpstan.neon",
+                "eslint.config.js",
+                ".prettierrc",
+                ".editorconfig",
+                ".github/workflows/*.yml",
+                "scripts/docs-*.php"
+            ],
+            "require": ["docs/RULES.md"]
+        },
+        {
+            "id": "stack",
+            "when": [
+                ".env.example",
+                "config/**/*.php",
+                "vite.config.ts",
+                "bootstrap/app.php"
+            ],
+            "require": ["docs/ARCHITECTURE.md"]
+        },
+        {
+            "id": "docs-topology",
+            "when": [
+                "AGENTS.md",
+                "CLAUDE.md",
+                "llms.txt",
+                "opencode.json",
+                "docs-map.json",
+                ".agents/**",
+                ".claude/**",
+                ".opencode/**"
+            ],
+            "require": ["docs/INDEX.md"],
+            "untracked": true
+        }
+    ],
+    "escape": {
+        "label": "docs-exempt",
+        "trailer": "Docs-Exempt:",
+        "require_reason": true
+    }
+}

@@ -1,0 +1,105 @@
+# =============================================================================
+# Gerbang Drift Kode-vs-Dokumen — ETAPE BMS
+# =============================================================================
+# Membandingkan berkas kode yang berubah terhadap berkas docs yang berubah.
+# Bila kode di area yang dipetakan docs-map.json berubah tanpa dokumen
+# pendampingnya, job ini GAGAL.
+#
+# Pelepasan sadar (tercatat di ringkasan job, bukan hilang tanpa jejak):
+#   - label PR `docs-exempt`, atau
+#   - trailer `Docs-Exempt: <alasan>` di badan PR atau pesan commit
+# =============================================================================
+
+name: docs-drift
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'routes/**'
+      - 'database/**'
+      - 'config/**'
+      - 'resources/js/**'
+      - 'package.json'
+      - 'composer.json'
+      - 'pint.json'
+      - 'phpstan.neon'
+      - 'eslint.config.js'
+      - '.github/workflows/**'
+      - 'docs/**'
+      - 'docs-map.json'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '.opencode/**'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: docs-drift-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    name: Kode Berubah, Dokumen Wajib Ikut
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    # Dependabot dan Renovate tidak menulis dokumen; menahan mereka hanya
+    # menghasilkan kebisingan tanpa manfaat.
+    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # Tidak ada langkah `git fetch` di sini. `fetch-depth: 0` sudah mengambil
+      # seluruh cabang, sehingga `origin/${{ github.base_ref }}` tersedia apa
+      # adanya. Menambahkan fetch manual justru gagal dengan exit 128
+      # ("could not read Username for 'https://github.com'") karena checkout
+      # memakai persist-credentials: false — job ini hanya membaca.
+
+      - name: Tulis ringkasan drift ke job summary
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          php scripts/docs-guard.php --drift \
+            --base="origin/${{ github.base_ref }}" \
+            --summary >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Arsipkan laporan drift (JSON)
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          php scripts/docs-guard.php --drift \
+            --base="origin/${{ github.base_ref }}" \
+            --json --quiet > drift-report.json || true
+
+      # SHA perlu di-pin. v4; ambil ulang dari
+      # https://github.com/actions/upload-artifact/releases
+      - name: Unggah laporan drift
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drift-report
+          path: drift-report.json
+          retention-days: 14
+
+      - name: Tegakkan gerbang drift
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: php scripts/docs-guard.php --drift --base="origin/${{ github.base_ref }}"

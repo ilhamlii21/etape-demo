@@ -1,0 +1,87 @@
+# =============================================================================
+# Validasi Dokumentasi — ETAPE BMS
+# =============================================================================
+# Gerbang kualitas berkas dokumentasi: gaya markdown, tautan, tautan mati
+# keluar, rujukan docs/INDEX.md, keterbacaan agen, dan atestasi konfirmasi.
+# =============================================================================
+
+name: docs-verify
+
+on:
+  pull_request:
+    paths:
+      - 'docs/**'
+      - '**/*.md'
+      - 'llms.txt'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'opencode.json'
+      - '.agents/**'
+      - '.claude/**'
+      - '.codex/**'
+      - '.opencode/**'
+      - 'docs-map.json'
+      - 'scripts/docs-*.php'
+  push:
+    branches:
+      - main
+    paths:
+      - 'docs/**'
+      - '**/*.md'
+      - 'llms.txt'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'docs-map.json'
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: docs-verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dokumen:
+    name: Lint, Tautan, Rujukan, Keterbacaan Agen
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # SHA perlu di-pin agar konsisten dengan konvensi ci.yml.
+      # v19.1.0; ambil ulang dari https://github.com/DavidAnson/markdownlint-cli2-action/releases
+      # Konfigurasi: .markdownlint-cli2.jsonc
+      - name: Markdownlint (gaya penulisan)
+        uses: DavidAnson/markdownlint-cli2-action@696eb3f2509270d7b882d2aa68347bc676e7af34 # v25.0.0
+
+      # Tautan lokal (relatif maupun gaya backtick) diperiksa di sini; ini
+      # menggantikan lychee --offline, yang hanya memeriksa tautan lokal dan
+      # tidak mengenali rujukan backtick yang jadi konvensi repo ini.
+      # Tautan LUAR diperiksa terjadwal di docs-stale.yml, bukan di setiap PR,
+      # karena pemeriksaan jaringan rapuh terhadap rate limit dan gangguan
+      # sementara — gerbang PR yang flaky akan dimatikan orang.
+      - name: Guard dokumen (tautan, rujukan, keterbacaan, harness)
+        run: php scripts/docs-guard.php --check-links --check-refs --check-readability --check-harness
+
+      # Atestasi bersifat ADVISORY, bukan gerbang. Blok ini teks bebas di badan
+      # PR — bisa ditulis tanpa benar-benar membaca dokumen, sehingga menjadikannya
+      # keras hanya melatih orang menulis satu baris teks, bukan membaca dokumen.
+      # Yang benar-benar menegakkan adalah docs-drift (kode wajib didampingi
+      # dokumen) dan hook L2. Hasilnya tetap tampil di log job sebagai sinyal.
+      - name: Atestasi konfirmasi agen (Docs Consulted / Docs Updated) [advisory]
+        continue-on-error: true
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: php scripts/docs-guard.php --check-attestation

@@ -1,0 +1,362 @@
+# =============================================================================
+# CI Pipeline Enterprise-Grade — ETAPE BMS
+# =============================================================================
+# 6 job paralel: lint, types, test, security, migration, sast
+# Dirancang untuk menangkap: silent breaks, kontrak drift, tes vacuous,
+# halusinasi AI agent, kerentanan keamanan, kebocoran rahasia, dan integritas DB.
+# =============================================================================
+
+name: ci
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+      - development
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# =============================================================================
+# Job 1: Lint — Pint (PHP), ESLint (TS/TSX), Prettier (format)
+# =============================================================================
+jobs:
+  lint:
+    name: Pemeriksaan Gaya Kode (Pint & ESLint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: node_modules
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Install dependensi
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+
+      - name: Pint (PHP linter)
+        run: vendor/bin/pint --parallel --test
+
+      - name: Build frontend (generate Wayfinder types)
+        run: npm run build
+
+      - name: ESLint (TypeScript/React linter)
+        run: npm run lint:check
+
+      - name: Prettier (format checker)
+        run: npm run format:check
+
+  # ===========================================================================
+  # Job 2: Types — PHPStan level 8, TypeScript strict
+  # ===========================================================================
+  types:
+    name: Analisis Tipe Statis (PHPStan L8 & TypeScript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: node_modules
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Cache PHPStan
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: storage/phpstan
+          key: phpstan-${{ runner.os }}-${{ hashFiles('phpstan.neon', 'composer.lock') }}
+          restore-keys: phpstan-${{ runner.os }}-
+
+      - name: Install dependensi
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+
+      - name: Build frontend (generate Wayfinder types)
+        run: npm run build
+
+      - name: PHPStan (PHP static analysis — level 8)
+        run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+
+      - name: TypeScript (strict type check)
+        run: npm run types:check
+
+  # ===========================================================================
+  # Job 3: Test — Pest + Coverage + Arch + Vitest (MySQL)
+  # ===========================================================================
+  test:
+    name: Uji Fungsional & Mutasi (Pest, Vitest, Infection)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: etape_testing
+          MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: etape_testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: pcov
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Cache npm
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: node_modules
+          key: npm-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: npm-${{ runner.os }}-
+
+      - name: Install dependensi
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+
+      - name: Persiapan aplikasi
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          npm run build
+
+      - name: Pest — test suite + coverage threshold (min 60%)
+        run: php artisan test --coverage --min=60
+
+      - name: Pest — architecture tests
+        run: php artisan test --filter=Arch
+
+      - name: Vitest — frontend tests
+        run: npm run test
+
+      - name: Infection — mutation testing (MSI 40%, covered 60%)
+        run: |
+          mkdir -p storage/infection
+          vendor/bin/infection --threads=4 --min-msi=40 --min-covered-msi=60 --no-progress --skip-initial-tests --coverage=storage/coverage
+        continue-on-error: true
+
+  # ===========================================================================
+  # Job 4: Security — audit dependensi PHP & Node + Secret Scanning
+  # ===========================================================================
+  security:
+    name: Audit Dependensi & Secret (TruffleHog & Audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+
+      - name: Install dependensi
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          npm ci
+
+      - name: Composer audit (PHP vulnerabilities)
+        run: composer audit
+
+      - name: npm audit (Node vulnerabilities)
+        run: npm audit --audit-level=high
+
+      - name: TruffleHog (verified secret scanning)
+        uses: trufflesecurity/trufflehog@main
+        with:
+          extra_args: --only-verified
+
+  # ===========================================================================
+  # Job 5: Migration — integritas migrasi DB (MySQL)
+  # ===========================================================================
+  migration:
+    name: Integritas Migrasi Basis Data (MySQL 8.0)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: etape_testing
+          MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=3
+
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: etape_testing
+      DB_USERNAME: root
+      DB_PASSWORD: password
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-${{ runner.os }}-
+
+      - name: Install dependensi PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Persiapan aplikasi
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Migrate up (fresh)
+        run: php artisan migrate:fresh --force
+
+      - name: Migrate rollback (semua step)
+        run: php artisan migrate:rollback --step=999 --force
+
+      - name: Migrate fresh + seed (validasi seeder)
+        run: php artisan migrate:fresh --seed --force
+
+  # ===========================================================================
+  # Job 6: SAST — Semgrep static code analysis (PHP, React, Security Audit)
+  # ===========================================================================
+  sast:
+    name: Pemindaian Keamanan Kode (Semgrep SAST)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: semgrep/semgrep
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Semgrep SAST Scan (Advisory)
+        run: semgrep scan --config p/php --config p/react --config p/security-audit --error
+        continue-on-error: true

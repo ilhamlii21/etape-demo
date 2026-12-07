@@ -1,0 +1,57 @@
+# =============================================================================
+# Ketebasan Dokumentasi — ETAPE BMS
+# =============================================================================
+# Menjalankan pemindaian ketebasan pada jadwal. Mengubah ketebasan atau
+# dokumen usang menjadi issue pelacak tunggal, bukan satu issue per berkas.
+# =============================================================================
+
+name: docs-stale
+
+on:
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  ketebasan:
+    name: Deteksi Dokumen Basi
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+
+    steps:
+      - name: Checkout kode
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      - name: Laporan ketebasan ke job summary
+        run: php scripts/docs-guard.php --stale --max-age=90 >> "$GITHUB_STEP_SUMMARY"
+
+      # Tautan LUAR diperiksa di sini, bukan di docs-verify: pemeriksaan
+      # jaringan rapuh terhadap rate limit dan gangguan sementara, jadi ia
+      # tidak layak menjadi gerbang per PR. continue-on-error menjaga jadwal
+      # tetap hijau saat situs pihak ketiga sedang tidak dapat dihubungi.
+      # SHA perlu di-pin.
+      - name: Tautan mati keluar (lychee)
+        uses: lycheeverse/lychee-action@v2
+        continue-on-error: true
+        with:
+          args: >-
+            --no-progress --include-fragments --max-retries 3
+            docs/**/*.md AGENTS.md CLAUDE.md README.md
+
+      - name: Buat atau perbarui issue pelacak
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: sh scripts/docs-stale-issue.sh

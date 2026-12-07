@@ -1,0 +1,54 @@
+{
+    "id": "/dashboard",
+    "name": "ETAPE BMS - Katalog Produk Pertanian Banyumas",
+    "short_name": "ETAPE BMS",
+    "description": "Sistem Informasi Katalog Produk Pertanian Kabupaten Banyumas",
+    "start_url": "/dashboard",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "any",
+    "lang": "id",
+    "dir": "ltr",
+    "background_color": "#f6fbf1",
+    "theme_color": "#0f6a28",
+    "icons": [
+        {
+            "src": "/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/apple-touch-icon.png",
+            "sizes": "180x180",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any"
+        }
+    ],
+    "shortcuts": [
+        {
+            "name": "Siklus Tanam",
+            "short_name": "Siklus Tanam",
+            "url": "/dashboard/siklus-tanam",
+            "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+        },
+        {
+            "name": "Pusat Pelaporan",
+            "short_name": "Pelaporan",
+            "url": "/dashboard/pelaporan",
+            "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+        }
+    ]
+}

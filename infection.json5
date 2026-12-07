@@ -1,0 +1,17 @@
+{
+    "$schema": "vendor/infection/infection/resources/schema.json",
+    "source": {
+        "directories": ["app"]
+    },
+    "logs": {
+        "text": "storage/infection/infection.log"
+    },
+    "mutators": {
+        "@default": true
+    },
+    "minMsi": 40,
+    "minCoveredMsi": 60,
+    "testFramework": "pest",
+    "testFrameworkOptions": "--no-coverage",
+    "tmpDir": "storage/infection"
+}

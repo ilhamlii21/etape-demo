@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+#
+# Pre-commit hook ETAPE BMS.
+#
+# Memvalidasi tautan dan rujukan dokumen, serta drift kode-vs-dokumen untuk
+# perubahan yang sudah di-stage. Lewati hanya bila benar-benar sadar:
+#   git commit --no-verify
+#
+# Aktifkan sekali per klon:
+#   git config core.hooksPath .githooks
+
+set -euo pipefail
+
+if ! command -v php >/dev/null 2>&1; then
+    echo "pre-commit: php tidak ditemukan di PATH; pemeriksaan dokumen dilewati." >&2
+    exit 0
+fi
+
+if [ ! -f scripts/docs-guard.php ]; then
+    echo "pre-commit: scripts/docs-guard.php tidak ada; pemeriksaan dokumen dilewati." >&2
+    exit 0
+fi
+
+if php scripts/docs-guard.php --staged; then
+    exit 0
+fi
+
+cat >&2 <<'PESAN'
+
+Commit ditolak: ada temuan pada dokumen.
+
+Yang diperiksa:
+  - tautan rusak, absolut, atau berawalan file://
+  - berkas docs tidak terdaftar di docs/INDEX.md (orphan) atau sebaliknya (ghost)
+  - berkas docs kehilangan frontmatter / H1 / batas baris
+  - kode berubah tanpa dokumen pendamping (lihat docs-map.json)
+
+Perbaiki temuan di atas pada siklus ini, lalu ulangi commit.
+Peta kode-ke-dokumen dan aturannya: AGENTS.md bagian 0.3.
+PESAN
+
+exit 1

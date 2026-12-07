@@ -1,0 +1,41 @@
+# ETAPE BMS
+
+> Aplikasi manajemen data pertanian & pasar "Etalase Pertanian Banyumas" — Laravel 13 + Inertia.js + React 19 + TypeScript + MySQL 8. Backend Laravel monolitik MVC melayani SPA React via Inertia.js. Tidak ada REST API (kecuali `GET /dashboard/global-search`).
+
+Dokumentasi di bawah dioptimalkan untuk AI coding agent: modular per domain, satu fakta hidup di satu berkas kanonik. Baca peta tugas lebih dulu, lalu buka hanya berkas yang relevan.
+
+## Mulai dari sini
+
+- AGENTS.md: aturan selalu-aktif (bahasa Indonesia, kosakata antarmuka, staged approval, hierarki role, verifikasi) + peta dokumen.
+- docs/INDEX.md: peta tugas ke berkas + tabel metadata kanonik. Titik masuk utama.
+- docs/CONTEXT.md: ringkasan proyek, domain, dan ubiquitous language.
+
+## Aturan & Konvensi
+
+- docs/RULES.md: perintah lint/format/type/test/CI, gaya kode JS/TS/React & PHP, penamaan, pengujian, git/PR, larangan sentuh.
+- docs/KAMUS_KOSAKATA.md: sumber tunggal kebenaran seluruh teks antarmuka & nilai parameter URL.
+- docs/DESIGN.md: spesifikasi UI dashboard, tema, densitas, micro-craft, animasi, responsif, PWA.
+- docs/DESIGN_PUBLIC.md: spesifikasi UI halaman publik (beranda, katalog, 404) & komposisi editorial.
+
+## Arsitektur & Domain
+
+- docs/ARCHITECTURE.md: stack terverifikasi, struktur folder, alur request, logika bisnis, gotchas, cascade delete.
+- docs/DOMAIN_MODEL.md: entitas, atribut, relasi, enum, ERD, tipe TypeScript.
+- docs/ROLES_WORKFLOW.md: peran, hierarki registrasi, alur login & pengajuan (staged approval).
+
+## API
+
+- docs/api/README.md: konvensi API, autentikasi Fortify, RBAC, prop global Inertia, pengaturan akun.
+- docs/api/routes-public.md: beranda, katalog, statistik, sigaokmas.
+- docs/api/routes-dashboard.md: halaman dashboard + prop per halaman.
+- docs/api/routes-crud.md: CRUD + body request + validasi.
+- docs/api/routes-pengajuan.md: pengajuan + approve/reject + diagram.
+
+## Konvensi Kode per Folder
+
+- app/AGENTS.md: konvensi backend PHP/Laravel.
+- resources/js/AGENTS.md: konvensi frontend React/TypeScript & kosakata.
+
+## Optional
+
+- README.md: quickstart setup untuk manusia.

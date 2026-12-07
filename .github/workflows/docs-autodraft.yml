@@ -1,0 +1,81 @@
+# =============================================================================
+# Draf Otomatis Dokumentasi (OPSIONAL) — ETAPE BMS
+# =============================================================================
+# Dijalankan HANYA saat sebuah PR diberi label `docs:autodraft`, dan HANYA
+# untuk PR dari repositori ini sendiri.
+#
+# PENGAMAN: pull_request_target dari fork dengan token tulis adalah
+# pwn-request — penyerang dapat menjalankan kode arbitrer dengan akses
+# rahasia repositori. Karena itu job ini menolak fork secara eksplisit.
+#
+# Bila vars.DOCS_DRAFT_CMD kosong, tahap draf dilewati dan workflow ini
+# hanya melaporkan temuan. Verifikasi flag headless tiap CLI agent Anda
+# sebelum mengisi variable tersebut: bentuk perintahnya berbeda-beda.
+# =============================================================================
+
+name: docs-autodraft
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  draf:
+    name: Draf Penyelarasan Dokumen
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    if: >-
+      github.event.label.name == 'docs:autodraft' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+
+    steps:
+      - name: Checkout cabang PR
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # fetch-depth 0 diwajibkan: --drift --base membutuhkan merge-base,
+          # dan riwayat dangkal bisa menghitungnya keliru.
+          fetch-depth: 0
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: '8.4'
+          coverage: none
+
+      # Tidak ada langkah `git fetch` di sini; fetch-depth: 0 sudah mengambil
+      # seluruh cabang, sehingga base ref tersedia apa adanya.
+
+      - name: Susun instruksi draf
+        run: |
+          php scripts/docs-guard.php --drift \
+            --base="origin/${{ github.base_ref }}" --prompt > /tmp/draf-docs.md
+          cat /tmp/draf-docs.md
+
+      - name: Jalankan agent headless untuk mendraf
+        env:
+          DOCS_DRAFT_CMD: ${{ vars.DOCS_DRAFT_CMD }}
+        run: |
+          if [ -z "${DOCS_DRAFT_CMD:-}" ]; then
+            echo "DOCS_DRAFT_CMD belum diset; tahap draf dilewati."
+            exit 0
+          fi
+          bash -lc "$DOCS_DRAFT_CMD"
+
+      - name: Commit draf bila ada perubahan
+        run: |
+          if git diff --quiet; then
+            echo "Tidak ada perubahan dokumen yang perlu didraf."
+            exit 0
+          fi
+          git config user.name "docs-bot"
+          git config user.email "docs-bot@users.noreply.github.com"
+          git add docs AGENTS.md llms.txt docs-map.json
+          git commit -m "docs: draf penyelarasan otomatis dari drift CI"
+          git push

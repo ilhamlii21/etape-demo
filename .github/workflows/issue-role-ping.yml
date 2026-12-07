@@ -1,0 +1,58 @@
+name: Notify Discord by Issue Label
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tag Frontend or Backend Role in Discord
+        env:
+          WEBHOOK_URL: ${{ secrets.DISCORD_ISSUE_WEBHOOK_URL }}
+          FRONTEND_ROLE_ID: "1571762559764267108"
+          BACKEND_ROLE_ID: "1571763096152842310"
+          ADDED_LABEL: ${{ github.event.label.name }}
+          ISSUE_NUM: ${{ github.event.issue.number }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_URL: ${{ github.event.issue.html_url }}
+          ISSUE_AUTHOR: ${{ github.event.issue.user.login }}
+        run: |
+          # Match the newly added label (case-insensitive) to the corresponding Discord Role ID
+          case "$(echo "$ADDED_LABEL" | tr '[:upper:]' '[:lower:]')" in
+            frontend)
+              ROLE_ID="$FRONTEND_ROLE_ID"
+              ROLE_NAME="Frontend"
+              COLOR=3447003 # Blue
+              ;;
+            backend)
+              ROLE_ID="$BACKEND_ROLE_ID"
+              ROLE_NAME="Backend"
+              COLOR=15105570 # Orange
+              ;;
+            *)
+              echo "Label '$ADDED_LABEL' does not match frontend or backend. Skipping."
+              exit 0
+              ;;
+          esac
+
+          jq -n \
+            --arg content "<@&$ROLE_ID> New **$ROLE_NAME** issue labeled!" \
+            --arg title "Issue #$ISSUE_NUM: $ISSUE_TITLE" \
+            --arg url "$ISSUE_URL" \
+            --arg author "$ISSUE_AUTHOR" \
+            --arg role_id "$ROLE_ID" \
+            --argjson color "$COLOR" \
+            '{
+              username: "GitHub Issues",
+              content: $content,
+              allowed_mentions: {
+                roles: [$role_id]
+              },
+              embeds: [{
+                title: $title,
+                url: $url,
+                color: $color,
+                footer: { text: ("Opened by " + $author) }
+              }]
+            }' | curl -f -s -H "Content-Type: application/json" -d @- "$WEBHOOK_URL"

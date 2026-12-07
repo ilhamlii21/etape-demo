@@ -1,0 +1,455 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+
+    --radius-2xl: calc(var(--radius) + 8px);
+    --radius-xl: calc(var(--radius) + 4px);
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-surface-base: var(--surface-base);
+    --color-outline-variant: var(--outline-variant);
+    --color-maroon: var(--maroon);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    --color-status-success: var(--status-success);
+    --color-status-success-foreground: var(--status-success-foreground);
+    --color-status-success-border: var(--status-success-border);
+
+    --color-status-warning: var(--status-warning);
+    --color-status-warning-foreground: var(--status-warning-foreground);
+    --color-status-warning-border: var(--status-warning-border);
+
+    --color-status-danger: var(--status-danger);
+    --color-status-danger-foreground: var(--status-danger-foreground);
+    --color-status-danger-border: var(--status-danger-border);
+
+    --color-status-neutral: var(--status-neutral);
+    --color-status-neutral-foreground: var(--status-neutral-foreground);
+    --color-status-neutral-border: var(--status-neutral-border);
+
+    --shadow-botanical-sm: var(--shadow-botanical-sm);
+    --shadow-botanical: var(--shadow-botanical);
+    --shadow-botanical-md: var(--shadow-botanical-md);
+
+    /* Lapisan di atas foto produk (badge, pil stok, scrim gradien). Bukan
+       permukaan antarmuka biasa, jadi tetap gelap di kedua tema. */
+    --color-overlay: var(--overlay);
+    --color-overlay-foreground: var(--overlay-foreground);
+    --color-overlay-border: var(--overlay-border);
+}
+
+:root {
+    --background: #f6fbf1;
+    --foreground: #141f17;
+    --card: #ffffff;
+    --card-foreground: #141f17;
+    --popover: #ffffff;
+    --popover-foreground: #141f17;
+    --primary: #0f6a28;
+    --primary-foreground: #ffffff;
+    --secondary: #206d1f;
+    --secondary-foreground: #ffffff;
+    --muted: #f6fbf1;
+    --muted-foreground: #5c6b5e;
+    --accent: #9a3b59;
+    --accent-foreground: #ffffff;
+    --destructive: oklch(0.577 0.245 27.325);
+    --destructive-foreground: #ffffff;
+    --border: #bfcabb;
+    --input: #bfcabb;
+    --ring: #0f6a28;
+    --surface-base: #f6fbf1;
+    --outline-variant: #bfcabb;
+    --maroon: #9a3b59;
+    --radius: 0.5rem;
+    --chart-1: #0f6a28;
+    --chart-2: #206d1f;
+    --chart-3: #9a3b59;
+    --chart-4: #bfcabb;
+    --chart-5: #f6fbf1;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #141f17;
+    --sidebar-primary: #0f6a28;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #f6fbf1;
+    --sidebar-accent-foreground: #0f6a28;
+    --sidebar-border: #bfcabb;
+    --sidebar-ring: #0f6a28;
+
+    /* Botanical tinted shadows */
+    --shadow-botanical-sm:
+        0 1px 3px 0 rgba(15, 106, 40, 0.08),
+        0 1px 2px -1px rgba(15, 106, 40, 0.06);
+    --shadow-botanical:
+        0 4px 16px -2px rgba(15, 106, 40, 0.1),
+        0 2px 6px -2px rgba(15, 106, 40, 0.05);
+    --shadow-botanical-md:
+        0 8px 24px -4px rgba(15, 106, 40, 0.14),
+        0 4px 10px -2px rgba(15, 106, 40, 0.08);
+
+    /* 4 Semantic Status Tokens (Light) */
+    --status-success: #ecfdf5;
+    --status-success-foreground: #065f46;
+    --status-success-border: #a7f3d0;
+
+    --status-warning: #fef9c3;
+    --status-warning-foreground: #a16207;
+    --status-warning-border: #facc15;
+
+    --status-danger: #fef2f2;
+    --status-danger-foreground: #991b1b;
+    --status-danger-border: #fecaca;
+
+    --status-neutral: #f8fafc;
+    --status-neutral-foreground: #334155;
+    --status-neutral-border: #cbd5e1;
+
+    /* Lapisan di atas foto: scrim gelap hangat, bukan hitam murni (DESIGN.md
+       bab 7.D), teks off-white agar tidak silau di atas gambar. */
+    --overlay: rgba(12, 20, 14, 0.66);
+    --overlay-foreground: #f4f8f3;
+    --overlay-border: rgba(244, 248, 243, 0.34);
+
+    /* Motion easing tokens */
+    --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+}
+
+.dark {
+    --background: #09090b;
+    --foreground: #f4f4f5;
+    --card: #141517;
+    --card-foreground: #f4f4f5;
+    --popover: #141517;
+    --popover-foreground: #f4f4f5;
+    --primary: #16a34a;
+    --primary-foreground: #ffffff;
+    --secondary: #222428;
+    --secondary-foreground: #f4f4f5;
+    --muted: #1e2023;
+    --muted-foreground: #a1a1aa;
+    --accent: #9a3b59;
+    --accent-foreground: #ffffff;
+    --destructive: #ef4444;
+    --destructive-foreground: #ffffff;
+    --border: rgba(255, 255, 255, 0.08);
+    --input: rgba(255, 255, 255, 0.1);
+    --ring: #16a34a;
+    --surface-base: #09090b;
+    --outline-variant: rgba(255, 255, 255, 0.08);
+    --maroon: #9a3b59;
+    --chart-1: #16a34a;
+    --chart-2: #22c55e;
+    --chart-3: #9a3b59;
+    --chart-4: #a1a1aa;
+    --chart-5: #1e2023;
+    --sidebar: #101114;
+    --sidebar-foreground: #f4f4f5;
+    --sidebar-primary: #16a34a;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: rgba(22, 163, 74, 0.1);
+    --sidebar-accent-foreground: #22c55e;
+    --sidebar-border: rgba(255, 255, 255, 0.07);
+    --sidebar-ring: #16a34a;
+
+    /* Botanical tinted shadows dark */
+    --shadow-botanical-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
+    --shadow-botanical: 0 4px 16px -2px rgba(0, 0, 0, 0.5);
+    --shadow-botanical-md: 0 8px 24px -4px rgba(0, 0, 0, 0.6);
+
+    /* 4 Semantic Status Tokens (Dark) */
+    --status-success: rgba(22, 163, 74, 0.14);
+    --status-success-foreground: #4ade80;
+    --status-success-border: rgba(34, 197, 94, 0.28);
+
+    --status-warning: rgba(234, 179, 8, 0.14);
+    --status-warning-foreground: #facc15;
+    --status-warning-border: rgba(250, 204, 21, 0.32);
+
+    --status-danger: rgba(239, 68, 68, 0.14);
+    --status-danger-foreground: #f87171;
+    --status-danger-border: rgba(239, 68, 68, 0.28);
+
+    --status-neutral: rgba(148, 163, 184, 0.12);
+    --status-neutral-foreground: #cbd5e1;
+    --status-neutral-border: rgba(148, 163, 184, 0.22);
+
+    /* Lebih pekat dari mode terang: mencegah foto produk menyilau di OLED. */
+    --overlay: rgba(6, 10, 8, 0.78);
+    --overlay-foreground: #eef3ee;
+    --overlay-border: rgba(238, 243, 238, 0.28);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    html,
+    body {
+        overscroll-behavior-y: contain;
+    }
+
+    /* Catatan Desain Anti-Slop (R-01 & R-07): Gradasi radial latar belakang wajib dipertahankan sangat tipis (<0.04 alpha) guna mencegah visual noise dan artificial AI styling */
+    body {
+        @apply bg-background text-foreground;
+        background-image:
+            radial-gradient(
+                at 100% 0%,
+                rgba(15, 106, 40, 0.035) 0px,
+                transparent 50%
+            ),
+            radial-gradient(
+                at 0% 100%,
+                rgba(32, 109, 31, 0.025) 0px,
+                transparent 50%
+            );
+        background-attachment: fixed;
+    }
+
+    .dark body {
+        background-image: radial-gradient(
+            at 100% 0%,
+            rgba(22, 163, 74, 0.02) 0px,
+            transparent 50%
+        );
+    }
+
+    /* PWA & Touch ergonomics: eliminate 300ms double-tap delay */
+    button,
+    [role='button'],
+    a,
+    input,
+    select,
+    textarea {
+        touch-action: manipulation;
+    }
+}
+
+@layer utilities {
+    .tabular-nums {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .safe-top {
+        padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .safe-bottom {
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .safe-area-y {
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    /*
+     * Target sentuh perangkat berjari (DESIGN.md bab 5.B): area siap sentuh
+     * minimal 40x40px tanpa membesarkan ukuran font.
+     *
+     * Sengaja kelas eksplisit, bukan selektor `a`/`button` global: tautan teks
+     * di dalam paragraf, daftar footer, dan breadcrumb akan meledak tingginya
+     * bila dipaksa 40px. Yang perlu kelas ini adalah kontrol kendali (tombol,
+     * pil saring, input, kartu yang seluruhnya dapat diklik).
+     */
+    @media (pointer: coarse) {
+        .touch-target {
+            min-height: 40px;
+            min-width: 40px;
+        }
+    }
+
+    .transition-gpu {
+        transition-property: transform, opacity;
+        transition-timing-function: var(
+            --ease-out-quart,
+            cubic-bezier(0.165, 0.84, 0.44, 1)
+        );
+        transition-duration: var(--duration-base, 200ms);
+    }
+    .text-display-xl {
+        font-size: 64px;
+        font-weight: 500;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+
+    .text-headline-lg {
+        font-size: 40px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.015em;
+    }
+
+    .text-headline-md {
+        font-size: 24px;
+        font-weight: 600;
+        line-height: 1.3;
+    }
+
+    .text-body-lg {
+        font-size: 18px;
+        font-weight: 400;
+        line-height: 1.5;
+    }
+
+    .text-label-md {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.4;
+    }
+
+    .progress-bar-continuous {
+        background-image: linear-gradient(
+            to right,
+            rgb(174 176 172) 0%,
+            rgb(142 178 150) 50%,
+            rgb(78 190 112) 80%,
+            rgb(34 197 94) 100%
+        );
+    }
+
+    .dark .progress-bar-continuous {
+        background-image: linear-gradient(
+            to right,
+            rgb(161 161 170 / 0.7) 0%,
+            rgb(120 170 140) 50%,
+            rgb(46 180 98) 80%,
+            rgb(34 197 94) 100%
+        );
+    }
+
+    /*
+     * Baris target deep-link (`?id=`, kamus bab 16). Gelombang sorot meredup
+     * lalu hilang sendiri supaya tidak ada penanda yang tertinggal permanen
+     * dan warna hover baris tetap berfungsi setelah animasi selesai.
+     */
+    .row-focus-flash {
+        animation: row-focus-flash 2200ms cubic-bezier(0.165, 0.84, 0.44, 1)
+            both;
+    }
+}
+
+@keyframes row-focus-flash {
+    0% {
+        background-color: color-mix(
+            in srgb,
+            var(--color-primary) 30%,
+            transparent
+        );
+    }
+    55% {
+        background-color: color-mix(
+            in srgb,
+            var(--color-primary) 18%,
+            transparent
+        );
+    }
+    100% {
+        background-color: transparent;
+    }
+}
+
+@keyframes edit-cascade-wave {
+    0% {
+        transform: scale(1);
+        background-color: transparent;
+        border-color: transparent;
+    }
+    35% {
+        transform: scale(1.18);
+        background-color: color-mix(
+            in srgb,
+            var(--color-primary) 24%,
+            transparent
+        );
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+        box-shadow: 0 0 10px
+            color-mix(in srgb, var(--color-primary) 35%, transparent);
+    }
+    70% {
+        transform: scale(1.06);
+        background-color: color-mix(
+            in srgb,
+            var(--color-primary) 12%,
+            transparent
+        );
+        border-color: var(--color-primary);
+        color: var(--color-primary);
+    }
+    100% {
+        transform: scale(1);
+        background-color: transparent;
+        border-color: transparent;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
