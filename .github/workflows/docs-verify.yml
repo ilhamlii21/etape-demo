@@ -63,7 +63,7 @@ jobs:
       # v19.1.0; ambil ulang dari https://github.com/DavidAnson/markdownlint-cli2-action/releases
       # Konfigurasi: .markdownlint-cli2.jsonc
       - name: Markdownlint (gaya penulisan)
-        uses: DavidAnson/markdownlint-cli2-action@696eb3f2509270d7b882d2aa68347bc676e7af34 # v25.0.0
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
 
       # Tautan lokal (relatif maupun gaya backtick) diperiksa di sini; ini
       # menggantikan lychee --offline, yang hanya memeriksa tautan lokal dan
